@@ -21,3 +21,40 @@ La energía diaria en kWh se obtiene sumando las potencias en kW y dividiendo en
 | `decimal` | `vento_ms`, `potencia_kw`, `rotor_rpm`, `temp_xerador_c` | Medidas con un decimal |
 
 Añadimos `dia` (`date`), que se obtiene de `data_hora`, y `parque_id` (`text`), que identifica el parque.
+
+## Niveles de consistencia y pruebas de fallo
+
+Elegimos `QUORUM` para escribir y leer tanto lecturas como alarmas. El keyspace `app` tiene tres réplicas en `dc1`. `QUORUM` requiere dos respuestas, así que las operaciones pueden funcionar con un nodo caído. Una lectura y una escritura hechas con `QUORUM` tienen al menos una réplica en común.
+
+Probamos la misma lectura de `MB-01` del `2026-11-30` desde Python, con un dato de prueba cargado en el clúster local.
+
+### Prueba 1. Lectura con `QUORUM` y un nodo parado
+
+Paramos `cassandra3`. `nodetool status` mostró dos nodos en marcha. La lectura funcionó porque `QUORUM` necesitaba dos réplicas y las dos estaban disponibles.
+
+```text
+Resultado: lectura encontrada a las 2026-11-30 08:10:00
+Potencia: 600.0 kW
+```
+
+### Prueba 2. Lectura con `ALL` y dos nodos parados
+
+Paramos también `cassandra2`. Solo quedó `cassandra1` en marcha. La lectura falló porque `ALL` necesitaba tres réplicas y solo había una disponible.
+
+```text
+Resultado: Unavailable
+Réplicas necesarias: 3
+Réplicas disponibles: 1
+```
+
+Al terminar, arrancamos `cassandra2` y `cassandra3` y comprobamos que los tres nodos aparecían como `UN`.
+
+### Cómo ejecutar el script de pruebas
+
+Desde un contenedor en la misma red que `cassandra1`, con `cassandra-driver` instalado y en la carpeta que contiene el script, ejecuta:
+
+```bash
+python pruebas_fallo.py MB-01 2026-11-30 QUORUM
+```
+
+Usa un aerogenerador y una fecha con datos cargados. Para la segunda prueba, conserva esos argumentos y cambia `QUORUM` por `ALL`.
