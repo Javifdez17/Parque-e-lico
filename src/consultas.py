@@ -1,15 +1,20 @@
 import argparse
 from datetime import date
-from cassandra.cluster import Cluster
+from cassandra import ConsistencyLevel
+from cassandra.cluster import EXEC_PROFILE_DEFAULT, Cluster, ExecutionProfile
+
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--aeroxerador",default="MB-01")
 parser.add_argument("--dia", type=date.fromisoformat, default=date(2026, 11, 25))
 args = parser.parse_args()
 
-cluster = Cluster(["cassandra1"])
+perfil = ExecutionProfile(consistency_level=ConsistencyLevel.QUORUM)
+cluster = Cluster(
+    ["cassandra1"],
+    execution_profiles={EXEC_PROFILE_DEFAULT: perfil},
+)
 session = cluster.connect("app")
-
 
 # lecturas_por_aeroxerador_dia
 print(f"Aeroxerador: {args.aeroxerador} Dia: {args.dia}")

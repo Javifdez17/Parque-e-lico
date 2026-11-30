@@ -78,7 +78,7 @@ docker compose exec cassandra1 cqlsh -k app -f /cql/tablas.cql
 El cargador utiliza `xera_lecturas` para generar los registros reproducibles del parque `Monte Brañas` y los inserta de forma desnormalizada en las cuatro tablas (filtrando únicamente las filas con `estado == "alarma"` para `alarmas_por_dia`):
 
 ```bash
-docker compose exec app python carga.p
+docker compose exec app python carga.py
 ```
 
 ### 3. Ejecutar las consultas (`src/consultas.py`)
