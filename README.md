@@ -58,3 +58,32 @@ python pruebas_fallo.py MB-01 2026-11-30 QUORUM
 ```
 
 Usa un aerogenerador y una fecha con datos cargados. Para la segunda prueba, conserva esos argumentos y cambia `QUORUM` por `ALL`.
+
+## Carga de datos y consultas
+
+Los scripts de la aplicación se encuentran en `src/` y se ejecutan desde el contenedor `app`, que comparte la red interna del clúster y dispone de `cassandra-driver`.
+
+### 1. Arrancar el clúster y crear el esquema
+
+Levanta los tres nodos de Cassandra junto con el contenedor de Python y aplica los ficheros CQL:
+
+```bash
+docker compose --profile app up -d
+docker compose exec cassandra1 cqlsh -f /cql/esquema.cql
+docker compose exec cassandra1 cqlsh -k app -f /cql/tablas.cql
+```
+
+### 2. Cargar las lecturas (`src/carga.py`)
+
+El cargador utiliza `xera_lecturas` para generar los registros reproducibles del parque `Monte Brañas` y los inserta de forma desnormalizada en las cuatro tablas (filtrando únicamente las filas con `estado == "alarma"` para `alarmas_por_dia`):
+
+```bash
+docker compose exec app python carga.p
+````
+
+### 3. Ejecutar las consultas (`src/consultas.py`)
+
+Lanza las cuatro consultas definidas en el modelo sobre un aerogenerador y una fecha concreta.
+
+```bash
+docker compose exec app python consultas.py

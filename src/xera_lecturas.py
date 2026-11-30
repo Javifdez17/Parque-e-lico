@@ -85,7 +85,7 @@ def xera_lecturas(
                 "temp_xerador_c": temp_xerador_c,
                 "estado": estado,
             }
-
+            
 
 def main() -> None:
     parser = argparse.ArgumentParser(
