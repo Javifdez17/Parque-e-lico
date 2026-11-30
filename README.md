@@ -78,7 +78,7 @@ docker compose exec cassandra1 cqlsh -k app -f /cql/tablas.cql
 El cargador utiliza `xera_lecturas` para generar los registros reproducibles del parque `Monte Brañas` y los inserta de forma desnormalizada en las cuatro tablas (filtrando únicamente las filas con `estado == "alarma"` para `alarmas_por_dia`):
 
 ```bash
-docker compose exec app python carga.p
+docker compose exec app python carga.py
 ````
 
 ### 3. Ejecutar las consultas (`src/consultas.py`)
@@ -87,3 +87,39 @@ Lanza las cuatro consultas definidas en el modelo sobre un aerogenerador y una f
 
 ```bash
 docker compose exec app python consultas.py
+
+```
+
+## Recuperación de un nodo caído (apartado 4.3.4)
+
+Con los tres nodos activos, cargamos los datos del 23 al 29 de noviembre de
+2026. Para `MB-01`, el recuento del día 29 devolvió 144 lecturas y el del
+día 30 devolvió 0.
+
+Paramos `cassandra3`. `nodetool status` mostró ese nodo en `DN` y los otros
+dos en `UN`. Cargamos solo el 30 de noviembre con semilla 42 y con
+`LOCAL_ONE`, el nivel por defecto del cargador en esta prueba.
+
+```bash
+docker compose exec app python -B carga.py --inicio 2026-11-30 --dias 1 --semente 42
+```
+
+El cargador devolvió `Terminada la carga`. Volvimos a arrancar `cassandra3`
+sin repetir la carga. El log de `cassandra2` registró `Finished hinted handoff`
+con destino `172.18.0.5:7000`, la dirección de `cassandra3`. Cassandra guardó
+las escrituras pendientes para la réplica caída y las reenvió cuando volvió
+al clúster.
+
+Para comprobar la copia de `cassandra3`, paramos temporalmente `cassandra1`
+y `cassandra2`. Desde Python en el contenedor `app`, consultamos con
+consistencia `ONE` las 12 particiones del día 30 en
+`lecturas_por_aeroxerador_dia`. Como `cassandra3` era el único nodo activo,
+el recuento salió de su propia copia.
+
+```text
+MB-01 a MB-12: 144 lecturas por aerogenerador
+OK: cassandra3 devuelve 1728 lecturas del 2026-11-30.
+```
+
+Al finalizar, arrancamos los otros dos nodos y confirmamos con
+`nodetool status` que los tres volvieron a `UN`.
