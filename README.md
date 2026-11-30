@@ -79,7 +79,7 @@ El cargador utiliza `xera_lecturas` para generar los registros reproducibles del
 
 ```bash
 docker compose exec app python carga.p
-````
+```
 
 ### 3. Ejecutar las consultas (`src/consultas.py`)
 
@@ -87,3 +87,52 @@ Lanza las cuatro consultas definidas en el modelo sobre un aerogenerador y una f
 
 ```bash
 docker compose exec app python consultas.py
+```
+# Crecimiento do clúster Cassandra
+
+## 1. Consultas antes de añadir el nodo
+
+Antes de ampliar el clúster, se comprobó que los tres nodos originales estaban funcionando correctamente y que todos los datos estaban cargados, incluyendo los correspondientes al día utilizado en el apartado 4.3.4.
+
+Se ejecutó `consultas.py` con los mismos parámetros que se utilizarían posteriormente y se guardó la salida en el fichero `consultas_antes.txt`, que servirá como referencia para comprobar que la ampliación no afecta a los resultados.
+
+Durante este apartado no se cargaron datos adicionales.
+
+## 2. Añadir un cuarto nodo
+
+Se añadió un cuarto nodo, `cass4`, al clúster Cassandra mediante el fichero `compose.yaml`, utilizando un perfil adicional para poder iniciarlo sin detener los tres nodos existentes.
+
+Una vez iniciado, el nodo se incorporó al clúster y Cassandra comenzó a redistribuir los datos entre los cuatro nodos.
+
+## 3. Comprobación del estado del clúster
+
+Se ejecutó `nodetool status` antes y después de incorporar el cuarto nodo para comprobar el estado de los nodos, la distribución de los datos y la carga de cada uno.
+
+Se observó que, tras la incorporación de `cass4`, la distribución de los datos cambió, pasando de estar repartidos entre tres nodos a distribuirse entre cuatro.
+
+Los valores `Owns` muestran la proporción de datos que posee cada nodo dentro del clúster, mientras que `Load` indica el espacio ocupado por los datos almacenados en cada nodo.
+
+## 4. Ejecución de nodetool cleanup
+
+Tras la redistribución, se ejecutó `nodetool cleanup` en los tres nodos antiguos.
+
+Este comando elimina de cada nodo los datos que ya no le corresponden después de los cambios en la distribución de tokens. De esta manera, los nodos antiguos liberan espacio ocupado por datos que ahora pertenecen a otros nodos del clúster.
+
+No se añadieron datos nuevos durante este proceso.
+
+## 5. Consultas después de la ampliación
+
+Una vez finalizada la ampliación y la limpieza, se volvió a ejecutar `consultas.py` utilizando exactamente los mismos parámetros que en la ejecución inicial: el mismo aerogenerador y el mismo día.
+
+La salida se guardó en `consultas_despues.txt`.
+
+Se compararon ambos ficheros y se comprobó que los resultados eran idénticos.
+
+## 6. Conclusión
+
+La ampliación del clúster de Cassandra de tres a cuatro nodos se realizó sin detener los nodos originales y sin introducir nuevos datos.
+
+Aunque la distribución y la ubicación física de los datos cambiaron como consecuencia de la incorporación del cuarto nodo y de la ejecución de `nodetool cleanup`, las consultas siguieron devolviendo exactamente los mismos resultados.
+
+Esto demuestra que la ampliación del clúster no afecta a la información consultada y permite aumentar la capacidad de almacenamiento y distribución de la carga entre los nodos.
+
