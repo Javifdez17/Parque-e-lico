@@ -48,6 +48,7 @@ services:
     working_dir: /app
     volumes:
       - ./src:/app
+      - ./requirements.txt:/app/requirements.txt:ro
     networks: [cassandra-net]
     depends_on:
       cassandra1:
