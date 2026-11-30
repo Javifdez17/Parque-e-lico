@@ -48,13 +48,13 @@ services:
     working_dir: /app
     volumes:
       - ./src:/app
-      - ./requirements.txt:/app/requirements.txt:ro
+      - ./requirements.txt:/requirements.txt:ro
     networks: [cassandra-net]
     depends_on:
       cassandra1:
         condition: service_healthy
     command: >
-      bash -c "pip install --no-cache-dir -r requirements.txt && tail -f /dev/null"
+      bash -c "pip install --no-cache-dir -r /requirements.txt && tail -f /dev/null"
       
 volumes:
   data1:
