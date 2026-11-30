@@ -1,6 +1,8 @@
 import argparse
 from datetime import date
-from cassandra.cluster import Cluster
+from cassandra import ConsistencyLevel
+from cassandra.cluster import EXEC_PROFILE_DEFAULT, Cluster, ExecutionProfile
+
 from xera_lecturas import xera_lecturas
 
 parser = argparse.ArgumentParser()
@@ -9,7 +11,11 @@ parser.add_argument("--dias", type=int, default=7)
 parser.add_argument("--semente", type=int, default=42)
 args = parser.parse_args()
 
-cluster = Cluster(["cassandra1"])
+perfil = ExecutionProfile(consistency_level=ConsistencyLevel.QUORUM)
+cluster = Cluster(
+    ["cassandra1"],
+    execution_profiles={EXEC_PROFILE_DEFAULT: perfil},
+)
 session = cluster.connect("app")
 
 
